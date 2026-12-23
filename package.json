@@ -1,0 +1,12 @@
+{
+  "name": "o-constellations",
+  "private": true,
+  "type": "module",
+  "description": "Every recorded trail on kritiquekapital.com, drawn as a constellation once a week.",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
