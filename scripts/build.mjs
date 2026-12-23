@@ -1,13 +1,14 @@
-// ── .oConstellations: draw this week's constellations ─────────────────────────────────────────
+// ── .oConstellations: draw this week's constellations ─────────────────────
 // 1. Copy the drawing code (js/sky.js) and the section files it reads from the
 //    public site repo, so the stars always sit where the live wheel puts them.
-// 2. Ask Umami for every "path" recorded with the "constellation" event.
-// 3. Keep only finished trails: the site sends a visit's trail again each time
-//    it grows, so a path that is just the start of a longer one is skipped.
-// 4. Draw each new trail as a picture (sky/<code>.svg and .png) and list it in
-//    data/constellations.json, which the gallery page reads.
+// 2. Read every trail from the collector (collector/worker.js, a Cloudflare
+//    Worker the site sends trails to).
+// 3. Draw each new trail as a picture (sky/<code>.svg and .png) and list it in
+//    data/constellations.json, which the gallery page reads. A trail kept in a
+//    visitor's browser keeps growing on later visits, so a trail that turns out
+//    to be the start of a longer one stays on file but is hidden from the gallery.
 //
-// Run it yourself with: UMAMI_API_KEY=... UMAMI_WEBSITE_ID=... npm run build
+// Run it yourself with: COLLECTOR_URL=... COLLECTOR_KEY=... npm run build
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -18,10 +19,8 @@ import { Resvg } from "@resvg/resvg-js";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_REPO = process.env.SITE_REPO || "kritiquekapital/kritiquekapital";
 const SITE_BRANCH = process.env.SITE_BRANCH || "main";
-const API = (process.env.UMAMI_API_URL || "https://api.umami.is/v1").replace(/\/$/, "");
-const KEY = process.env.UMAMI_API_KEY;
-const WEBSITE = process.env.UMAMI_WEBSITE_ID;
-const SINCE = Date.parse("2026-12-01T00:00:00Z");   // constellations began in December 2026
+const COLLECTOR = (process.env.COLLECTOR_URL || "").replace(/\/+$/, "");
+const KEY = process.env.COLLECTOR_KEY;
 
 // ── 1. the site's drawing code ──────────────────────────────────────────────
 
@@ -47,33 +46,27 @@ async function copyFromSite(file, seen = new Set()) {
   }
 }
 
-// ── 2. the recorded paths ───────────────────────────────────────────────────
+// ── 2. the recorded trails ──────────────────────────────────────────────────
 
 async function recordedPaths() {
-  if (!KEY || !WEBSITE) throw new Error("UMAMI_API_KEY and UMAMI_WEBSITE_ID need to be set");
-  const query = new URLSearchParams({
-    startAt: String(SINCE),
-    endAt: String(Date.now()),
-    event: "constellation",
-    eventName: "constellation",   // the older name of the same setting
-    propertyName: "path"
+  if (!COLLECTOR || !KEY) throw new Error("COLLECTOR_URL and COLLECTOR_KEY need to be set");
+  const res = await fetch(`${COLLECTOR}/trails`, { headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" } });
+  if (!res.ok) throw new Error(`the collector said ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const rows = await res.json();
+  // the same trail from different visits counts once, with how many sent it
+  const byPath = new Map();
+  (Array.isArray(rows) ? rows : []).forEach(row => {
+    const path = String(row?.path ?? "").trim();
+    if (!path) return;
+    const at = Number(row.at) || Date.now();
+    const seen = byPath.get(path);
+    if (seen) { seen.count++; seen.at = Math.min(seen.at, at); }
+    else byPath.set(path, { path, count: 1, at });
   });
-  const res = await fetch(`${API}/websites/${WEBSITE}/event-data/values?${query}`, {
-    headers: { Authorization: `Bearer ${KEY}`, "x-umami-api-key": KEY, Accept: "application/json" }
-  });
-  if (!res.ok) throw new Error(`Umami said ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const body = await res.json();
-  const rows = Array.isArray(body) ? body : body.data ?? body.values ?? [];
-  return rows
-    .map(row => ({ path: String(row.value ?? row.stringValue ?? row.propertyValue ?? "").trim(), count: Number(row.total ?? row.count ?? 1) }))
-    .filter(row => row.path);
+  return [...byPath.values()];
 }
 
-// a trail that is only the start of a longer one is the same visit, still going
-function finishedOnly(rows) {
-  const all = rows.map(r => r.path);
-  return rows.filter(r => !all.some(other => other !== r.path && other.startsWith(r.path + ".")));
-}
+const isStartOf = (short, long) => long !== short && long.startsWith(short + ".");
 
 // ── 3. drawing and listing ──────────────────────────────────────────────────
 
@@ -85,12 +78,12 @@ async function main() {
   const list = existsSync(listFile) ? JSON.parse(await readFile(listFile, "utf8")) : [];
   const byPath = new Map(list.map(item => [item.path, item]));
 
-  const rows = finishedOnly(await recordedPaths());
+  const rows = await recordedPaths();
   await mkdir(join(ROOT, "sky"), { recursive: true });
   let added = 0, skipped = 0;
-  const today = new Date();
 
-  for (const { path: text, count } of rows) {
+  for (const { path: text, count, at } of rows) {
+    if (rows.some(other => isStartOf(text, other.path))) continue;   // still growing
     const { path, missing } = sky.readPath(text);
     if (path.length < 2) { skipped++; continue; }
     const known = byPath.get(text);
@@ -98,22 +91,29 @@ async function main() {
 
     // a stable file name from the path itself
     const name = sky.codeOf(text) + path.length.toString(36);
-    const svg = sky.skySVG(path, { date: today });
+    const when = new Date(at);
+    const svg = sky.skySVG(path, { date: when });
     await writeFile(join(ROOT, "sky", `${name}.svg`), svg);
     const png = new Resvg(svg, { fitTo: { mode: "width", value: 1240 }, font: { loadSystemFonts: true } }).render().asPng();
     await writeFile(join(ROOT, "sky", `${name}.png`), png);
 
-    const item = { path: text, stars: path.length, first: today.toISOString().slice(0, 10), count, file: `sky/${name}.png` };
+    const item = { path: text, stars: path.length, first: when.toISOString().slice(0, 10), count, file: `sky/${name}.png` };
     if (missing) item.missing = missing;
     list.push(item);
     byPath.set(text, item);
     added++;
   }
 
+  // hide any drawn trail that a later visit carried further
+  list.forEach(item => {
+    const longer = list.some(other => isStartOf(item.path, other.path));
+    if (longer) item.hidden = true; else delete item.hidden;
+  });
+
   list.sort((a, b) => (b.first.localeCompare(a.first)) || (b.stars - a.stars));
   await mkdir(join(ROOT, "data"), { recursive: true });
   await writeFile(listFile, JSON.stringify(list, null, 2) + "\n");
-  console.log(`${rows.length} finished trails recorded, ${added} new drawn, ${skipped} too short, ${list.length} in the gallery.`);
+  console.log(`${rows.length} trails collected, ${added} new drawn, ${skipped} too short, ${list.filter(i => !i.hidden).length} showing in the gallery.`);
 }
 
 main().catch(error => { console.error(error.message || error); process.exit(1); });
