@@ -1,14 +1,4 @@
 // ── .oConstellations: draw this week's constellations ─────────────────────
-// 1. Copy the drawing code (js/sky.js) and the section files it reads from the
-//    public site repo, so the stars always sit where the live wheel puts them.
-// 2. Read every trail from the collector (collector/worker.js, a Cloudflare
-//    Worker the site sends trails to).
-// 3. Draw each new trail as a picture (sky/<code>.svg and .png) and list it in
-//    data/constellations.json, which the gallery page reads. A trail kept in a
-//    visitor's browser keeps growing on later visits, so a trail that turns out
-//    to be the start of a longer one stays on file but is hidden from the gallery.
-//
-// Run it yourself with: COLLECTOR_URL=... COLLECTOR_KEY=... npm run build
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
