@@ -1,87 +1,151 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>.oConstellations | kritiquekapital</title>
-  <meta name="description" content="Every path a visitor has taken through kritiquekapital.com, drawn as a constellation.">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>kritiquekapital | Cameron Greenleaf</title>
+  <meta name="description" content="Cameron Greenleaf’s work in one place: essays, film writing, SQL and data projects, music and a resume. Supply chain and finance at UMass Boston.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kritiquekapital">
+  <meta property="og:title" content="kritiquekapital | Cameron Greenleaf">
+  <meta property="og:description" content="Cameron Greenleaf’s work in one place: essays, film writing, SQL and data projects, music and a resume. Supply chain and finance at UMass Boston.">
+  <meta property="og:url" content="https://kritiquekapital.com/">
+  <meta property="og:image" content="https://kritiquekapital.com/assets/brand/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="[kk] kritiquekapital logo with the name Cameron Greenleaf">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="kritiquekapital | Cameron Greenleaf">
+  <meta name="twitter:image" content="https://kritiquekapital.com/assets/brand/og-card.png">
+
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/icons/favicon-96x96.png">
+  <link rel="icon" href="/assets/icons/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/assets/icons/site.webmanifest">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet">
-  <style>
-    :root { --accent: 143, 214, 255; --text: #f5f7fb; }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(ellipse at 50% 0%, #0d1730 0%, #070b17 45%, #030409 100%) fixed;
-      color: var(--text);
-      font-family: Archivo, Helvetica, Arial, sans-serif;
-    }
-    header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: calc(1.4rem + env(safe-area-inset-top, 0px)) 1.4rem 1rem;
-    }
-    h1 { margin: 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.22em; color: rgb(var(--accent)); }
-    header a, .count { font-size: 0.72rem; letter-spacing: 0.12em; color: rgba(245, 247, 251, 0.5); text-decoration: none; }
-    header a:hover { color: rgb(var(--accent)); }
-    main {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 1rem;
-      padding: 0 1.4rem calc(2rem + env(safe-area-inset-bottom, 0px));
-    }
-    a.star {
-      display: block;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      color: inherit;
-      text-decoration: none;
-      transition: border-color 200ms ease, transform 200ms ease;
-    }
-    a.star:hover, a.star:focus-visible { border-color: rgba(var(--accent), 0.5); transform: translateY(-2px); outline: none; }
-    a.star img { display: block; width: 100%; aspect-ratio: 124 / 132; object-fit: cover; background: #030409; }
-    a.star p { margin: 0; padding: 0.55rem 0.7rem 0.65rem; font-size: 0.68rem; letter-spacing: 0.1em; color: rgba(245, 247, 251, 0.55); }
-    .empty { grid-column: 1 / -1; padding: 4rem 0; text-align: center; font-size: 0.8rem; color: rgba(245, 247, 251, 0.45); }
-    @media (prefers-reduced-motion: reduce) { a.star { transition: none; } a.star:hover { transform: none; } }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script
+    defer
+    src="https://cloud.umami.is/script.js"
+    data-website-id="0744fc35-c1fb-4515-9fa3-0c503c77a110"
+    data-domains="kritiquekapital.com,www.kritiquekapital.com,kritiquekapital.github.io"
+    data-exclude-hash="true"
+    data-do-not-track="true"
+    data-performance="true"
+  ></script>
+
+  <meta name="msapplication-TileColor" content="#0c0d11">
+  <meta name="theme-color" content="#0c0d11">
+  <script src="js/season.js"></script>
+
+  <link rel="stylesheet" href="css/radial.css">
+  <link rel="stylesheet" href="css/sections/resume-section.css">
+  <link rel="stylesheet" href="css/sections/writing-section.css">
+  <link rel="stylesheet" href="css/sections/writing-takes.css">
+  <link rel="stylesheet" href="css/sections/systems-section.css">
+  <link rel="stylesheet" href="css/sections/creative-section.css">
+  <link rel="stylesheet" href="css/sections/film-section.css">
+  <link rel="stylesheet" href="css/sections/music-section.css">
+  <link rel="stylesheet" href="css/coordinates.css">
+  <link rel="stylesheet" href="css/construction.css">
+  <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
-  <header>
-    <h1>.oConstellations</h1>
-    <span class="count" id="count"></span>
-    <a href="https://kritiquekapital.com">kritiquekapital.com</a>
-  </header>
-  <main id="sky"><p class="empty">The first constellations show up after the next weekly run.</p></main>
-  <script>
-    // Each picture opens the same path as a live sky on the site.
-    fetch("data/constellations.json", { cache: "no-cache" })
-      .then(res => res.ok ? res.json() : [])
-      .then(list => {
-        if (!Array.isArray(list) || !list.length) return;
-        const sky = document.getElementById("sky");
-        sky.textContent = "";
-        document.getElementById("count").textContent = `${list.length} so far`;
-        list.forEach(item => {
-          const a = document.createElement("a");
-          a.className = "star";
-          a.href = `https://kritiquekapital.com/#constellation/${encodeURIComponent(item.path)}`;
-          const img = document.createElement("img");
-          img.src = item.file;
-          img.loading = "lazy";
-          img.alt = `a constellation of ${item.stars} stars`;
-          const p = document.createElement("p");
-          const day = new Date(item.first + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-          p.textContent = `${item.stars} stars · ${day}`;
-          a.append(img, p);
-          sky.append(a);
-        });
-      })
-      .catch(() => {});
-  </script>
+  <main class="site-shell">
+    <h1 class="kk-sr-only">Cameron Greenleaf – kritiquekapital</h1>
+    <section class="space-view" id="spaceView" aria-label="Portfolio navigation space">
+      <div class="space-camera" id="spaceCamera">
+        <section class="section-panel" data-slot="1" data-section="systems"   aria-labelledby="panel-title-systems"></section>
+        <section class="section-panel" data-slot="2" data-section="creative"  aria-labelledby="panel-title-creative"></section>
+        <section class="section-panel" data-slot="3" data-section="music"     aria-labelledby="panel-title-music"></section>
+        <section class="section-panel" data-slot="4" data-section="resume"    aria-labelledby="panel-title-resume"></section>
+        <section class="section-panel" data-slot="5" data-section="film"      aria-labelledby="panel-title-film"></section>
+        <section class="section-panel" data-slot="6" data-section="writing"   aria-labelledby="panel-title-writing"></section>
+
+        <div id="radial" class="radial" aria-label="Portfolio wheel">
+          <svg
+            class="radial-svg"
+            viewBox="0 0 100 100"
+            role="group"
+            aria-label="Sections"
+            focusable="false"
+          >
+            <circle class="radial-ring-base"   cx="50" cy="50" r="49"></circle>
+            <circle class="radial-ring-cutout" cx="50" cy="50" r="25.5"></circle>
+
+            <g class="slice-group slice-systems" data-slot="1" data-section="systems" tabindex="0" role="button" aria-label="Open systems section">
+              <path class="slice-path" d="M 50.000 24.500 L 50.000 0.000 A 50.000 50.000 0 0 1 93.301 25.000 L 71.218 37.750 A 24.500 24.500 0 0 0 50.000 24.500 Z"></path>
+            </g>
+            <g class="slice-group slice-creative" data-slot="2" data-section="creative" tabindex="0" role="button" aria-label="Open creative section">
+              <path class="slice-path" d="M 71.218 37.750 L 93.301 25.000 A 50.000 50.000 0 0 1 93.301 75.000 L 71.218 62.250 A 24.500 24.500 0 0 0 71.218 37.750 Z"></path>
+            </g>
+            <g class="slice-group slice-resume" data-slot="3" data-section="music" tabindex="0" role="button" aria-label="Open music section">
+              <path class="slice-path" d="M 71.218 62.250 L 93.301 75.000 A 50.000 50.000 0 0 1 50.000 100.000 L 50.000 75.500 A 24.500 24.500 0 0 0 71.218 62.250 Z"></path>
+            </g>
+            <g class="slice-group slice-writing" data-slot="4" data-section="resume" tabindex="0" role="button" aria-label="Open resume section">
+              <path class="slice-path" d="M 50.000 75.500 L 50.000 100.000 A 50.000 50.000 0 0 1 6.699 75.000 L 28.782 62.250 A 24.500 24.500 0 0 0 50.000 75.500 Z"></path>
+            </g>
+            <g class="slice-group slice-film" data-slot="5" data-section="film" tabindex="0" role="button" aria-label="Open film section">
+              <path class="slice-path" d="M 28.782 62.250 L 6.699 75.000 A 50.000 50.000 0 0 1 6.699 25.000 L 28.782 37.750 A 24.500 24.500 0 0 0 28.782 62.250 Z"></path>
+            </g>
+            <g class="slice-group slice-about" data-slot="6" data-section="writing" tabindex="0" role="button" aria-label="Open writing section">
+              <path class="slice-path" d="M 28.782 37.750 L 6.699 25.000 A 50.000 50.000 0 0 1 50.000 0.000 L 50.000 24.500 A 24.500 24.500 0 0 0 28.782 37.750 Z"></path>
+            </g>
+          </svg>
+
+          <div class="slice-labels" aria-hidden="true">
+            <span class="slice-label" data-slot="1" data-section="systems">systems</span>
+            <span class="slice-label" data-slot="2" data-section="creative">creative</span>
+            <span class="slice-label" data-slot="3" data-section="music">music</span>
+            <span class="slice-label" data-slot="4" data-section="resume">resume</span>
+            <span class="slice-label" data-slot="5" data-section="film">film</span>
+            <span class="slice-label" data-slot="6" data-section="writing">writing</span>
+          </div>
+
+          <button class="center" id="centerHub" aria-label="Change the season color" title="Tap to change the season, or hold to drift somewhere">
+            <span class="center-greetings" aria-hidden="true">
+              <span class="center-greeting is-shown">hello!</span>
+              <span class="center-greeting">привет!</span>
+              <span class="center-greeting">olá!</span>
+              <span class="center-greeting">hola!</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <a class="brand-mark" id="brandMark" href="/" aria-label="Kritique Kapital, home">
+    <svg class="bm-svg" viewBox="0 0 190 120" aria-hidden="true" focusable="false">
+      <path class="bm-br" d="M30 14H12V106H30" fill="none" stroke="#8fd6ff" stroke-width="10"/><path class="bm-br" d="M122 14H140V106H122" fill="none" stroke="#8fd6ff" stroke-width="10"/>
+      <path class="bm-acc" fill="#8fd6ff" d="M39.62800000000001 86.75V33.248000000000005H48.656000000000006V64.402L62.642 47.826H73.224L60.2 62.922L73.964 86.75H63.604L54.428000000000004 69.508L48.656000000000006 75.05799999999999V86.75Z M81.81 86.75V33.248000000000005H90.838V64.402L104.824 47.826H115.406L102.382 62.922L116.146 86.75H105.786L96.61 69.508L90.838 75.05799999999999V86.75Z"/>
+      <g id="bmName" fill="#f5f7fb"></g>
+      <rect id="bmCur" class="bm-cur" x="154" y="96" width="24" height="10" fill="#8fd6ff"/>
+    </svg>
+  </a>
+
+  <div class="season-picker" id="seasonPicker" role="group" aria-label="Site color">
+    <button type="button" data-season="auto" aria-label="Color follows the season" title="Auto: follows the season"><span></span></button>
+    <button type="button" data-season="winter" aria-label="Winter, ice blue" title="Winter" style="--dot:#8fd6ff"><span></span></button>
+    <button type="button" data-season="spring" aria-label="Spring, mint" title="Spring" style="--dot:#8edfc0"><span></span></button>
+    <button type="button" data-season="summer" aria-label="Summer, rose" title="Summer" style="--dot:#fcb3cf"><span></span></button>
+    <button type="button" data-season="autumn" aria-label="Autumn, gold" title="Autumn" style="--dot:#efc488"><span></span></button>
+  </div>
+
+  <span class="site-mark" aria-hidden="true">© .oCam Studios</span>
+
+  <script type="module" src="js/analytics.js"></script>
+  <script type="module" src="js/radial.js"></script>
+  <script type="module" src="js/construction.js"></script>
+  <script type="module" src="js/coordinates.js"></script>
+  <script type="module" src="js/routes.js"></script>
+  <script type="module" src="js/trails.js"></script>
+  <script type="module" src="js/drift.js"></script>
+  <script defer src="js/brand-mark.js"></script>
 </body>
 </html>

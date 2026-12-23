@@ -1,0 +1,647 @@
+/* "copy link" on each writing piece, film write-up and systems project: a
+   small faint word that copies kritiquekapital.com/#<the piece's place> */
+.kk-copy-link {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-self: start;
+  min-height: 32px;
+  margin: 0.35rem 0 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 247, 251, 0.42);
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.kk-copy-link::before {
+  content: "↗";
+  margin-right: 0.4em;
+  font-size: 0.9em;
+}
+
+.kk-copy-link:hover,
+.kk-copy-link:focus-visible {
+  outline: none;
+  color: rgba(var(--accent-rgb), 0.9);
+}
+
+.kk-copy-link.is-copied {
+  color: rgb(var(--accent-rgb));
+}
+
+.kk-copy-link.is-copied::before {
+  content: "✓";
+}
+
+/* in a film write-up it sits on the meta line, beside Letterboxd */
+.reel-meta .kk-copy-link {
+  min-height: 0;
+  margin: 0 0 0 auto;
+  padding: 0;
+}
+
+/* on a small film card: smaller, at the end of the card's text */
+.kk-copy-link--card {
+  min-height: 0;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  font-size: 0.62rem;
+}
+
+/* in the creative info card, under the series name */
+.slideshow-series-label + .kk-copy-link {
+  min-height: 0;
+  margin: 0.1rem 0 0.5rem;
+  padding: 0;
+}
+
+/* under a systems project's title */
+.systems-detail-title + .kk-copy-link {
+  margin: 0.15rem 0 0.4rem;
+}
+
+/* the copy link again at the very end of a writing piece */
+.kk-copy-link--end {
+  display: flex;
+  margin: 1.6rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  width: 100%;
+}
+
+/* a take's own copy link and threads, under its words */
+.kk-take-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.4rem 1.2rem;
+  margin-top: 0.6rem;
+}
+
+.take.is-found {
+  animation: kk-take-found 1.8s ease;
+}
+
+@keyframes kk-take-found {
+  0%   { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0.9); }
+  100% { box-shadow: inset 3px 0 0 rgba(var(--accent-rgb), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .take.is-found { animation: none; }
+}
+
+/* threads: links both ways between pieces that talk to each other
+   (the pairs live in js/data/threads.js) */
+.kk-threads {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.kk-threads-label {
+  margin: 0;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(245, 247, 251, 0.4);
+}
+
+.kk-threads-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.kk-thread {
+  appearance: none;
+  display: grid;
+  gap: 0.1rem;
+  justify-items: start;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.22);
+  border-radius: 12px;
+  background: rgba(var(--accent-rgb), 0.05);
+  color: #f5f7fb;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.kk-thread:hover,
+.kk-thread:focus-visible {
+  outline: none;
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+
+.kk-thread-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.kk-thread-name::after {
+  content: " →";
+  color: rgba(var(--accent-rgb), 0.85);
+}
+
+.kk-thread-where {
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: rgba(245, 247, 251, 0.5);
+}
+
+.kk-thread-where:empty {
+  display: none;
+}
+
+/* on a small film card it takes the card's own pill button style */
+.reel-card-go.kk-thread {
+  display: inline-flex;
+  min-height: 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.reel-card-go.kk-thread .kk-thread-name {
+  font-size: 0.76rem;
+  font-weight: inherit;
+}
+
+.reel-card-go.kk-thread .kk-thread-name::after,
+.reel-card-go.kk-thread .kk-thread-where {
+  display: none;
+}
+
+/* a film write-up's threads sit at its end, inside the text column */
+.reel-piece > .kk-threads {
+  margin: 1.2rem 0 0;
+}
+
+/* resume: a skill or course with work behind it is a faint link to that work */
+.resume-link {
+  appearance: none;
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted rgba(var(--accent-rgb), 0.45);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.resume-link:hover,
+.resume-link:focus-visible {
+  outline: none;
+  color: rgb(var(--accent-rgb));
+  border-bottom-color: rgba(var(--accent-rgb), 0.9);
+}
+
+/* guided routes (#route/<name>): a small bar with the stop's note, "2 of 3",
+   next, and wander off */
+.kk-route-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(440px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem 0.65rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 16px;
+  background: rgba(12, 13, 17, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  color: #f5f7fb;
+}
+
+.kk-route-title {
+  margin: 0;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(var(--accent-rgb), 0.85);
+}
+
+.kk-route-note {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.kk-route-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.kk-route-count {
+  margin-right: auto;
+  font-size: 0.72rem;
+  color: rgba(245, 247, 251, 0.5);
+}
+
+.kk-route-off,
+.kk-route-next {
+  appearance: none;
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.kk-route-off {
+  border: 0;
+  background: transparent;
+  color: rgba(245, 247, 251, 0.55);
+}
+
+.kk-route-next {
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  background: rgba(var(--accent-rgb), 0.14);
+  color: #f5f7fb;
+}
+
+.kk-route-off:hover,
+.kk-route-off:focus-visible { outline: none; color: #f5f7fb; }
+.kk-route-next:hover,
+.kk-route-next:focus-visible { outline: none; background: rgba(var(--accent-rgb), 0.26); }
+
+/* the hidden route builder (#route-builder) */
+.kk-route-builder {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 70;
+  width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 16px;
+  background: rgba(12, 13, 17, 0.96);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  color: #f5f7fb;
+  font-size: 0.82rem;
+}
+
+.kk-rb-top { display: flex; align-items: center; justify-content: space-between; }
+.kk-rb-heading { margin: 0; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.7rem; color: rgba(var(--accent-rgb), 0.9); }
+.kk-rb-help { margin: 0; color: rgba(245, 247, 251, 0.6); line-height: 1.4; }
+
+.kk-rb-input,
+.kk-rb-out {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f5f7fb;
+  font: inherit;
+}
+
+.kk-rb-out {
+  min-height: 9rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  white-space: pre;
+}
+
+.kk-rb-stops { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.kk-rb-stop { display: grid; grid-template-columns: 1fr auto auto; gap: 0.3rem; align-items: center; }
+.kk-rb-stop-name { grid-column: 1 / -1; font-weight: 600; }
+.kk-rb-stop-go { grid-column: 1 / -1; font-size: 0.68rem; color: rgba(245, 247, 251, 0.5); }
+
+.kk-rb-close,
+.kk-rb-add,
+.kk-rb-copy,
+.kk-rb-try,
+.kk-rb-mini {
+  appearance: none;
+  min-height: 32px;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #f5f7fb;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.kk-rb-mini { min-width: 32px; padding: 0; }
+.kk-rb-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.kk-rb-copy { background: rgba(var(--accent-rgb), 0.16); }
+
+/* in builder mode the copy links say what they'll do */
+.is-building-route .kk-copy-link { color: rgba(var(--accent-rgb), 0.9); }
+
+/* trails: a tick per piece on the wheel's outer edge, lit once opened, and a
+   faint line joining the lit ones in the order they were visited
+   (js/trails.js; kept only in the visitor's browser) */
+.trail-layer,
+.trail-ticks {
+  pointer-events: none;
+}
+
+.trail-tick {
+  stroke: rgba(245, 247, 251, 0.09);
+  stroke-width: 0.28;
+  stroke-linecap: round;
+  transition: stroke 0.3s ease, stroke-width 0.3s ease;
+}
+
+.trail-tick.is-lit {
+  stroke: rgba(var(--accent-rgb), 0.7);
+  stroke-width: 0.4;
+}
+
+/* the ticks wake up with their slice: hover or its turn in the preview cycle */
+.radial:not(.is-active) .slice-group:hover .trail-tick,
+.radial:not(.is-active) .slice-group:focus-visible .trail-tick,
+.radial:not(.is-active) .slice-group.is-peek .trail-tick {
+  stroke: rgba(245, 247, 251, 0.3);
+}
+
+.radial:not(.is-active) .slice-group:hover .trail-tick.is-lit,
+.radial:not(.is-active) .slice-group:focus-visible .trail-tick.is-lit,
+.radial:not(.is-active) .slice-group.is-peek .trail-tick.is-lit {
+  stroke: rgb(var(--accent-rgb));
+  stroke-width: 0.5;
+}
+
+.trail-line {
+  fill: none;
+  stroke: rgba(var(--accent-rgb), 0.15);
+  stroke-width: 0.18;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke 0.3s ease;
+}
+
+.radial:not(.is-active):hover .trail-line {
+  stroke: rgba(var(--accent-rgb), 0.3);
+}
+
+/* "clear trail", shown once there's a trail. On desktop it sits just above the
+   season dots; phones don't show the dots, so there it takes their place, on
+   the same line as "© .oCam Studios". It steps aside when a section is open,
+   like the dots do. */
+.trail-tools {
+  position: fixed;
+  left: calc(0.7rem + env(safe-area-inset-left, 0px));
+  bottom: calc(0.35rem + 30px + 0.15rem + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: flex;
+  gap: 0.2rem;
+  transition: opacity var(--ease);
+}
+
+body:has(.section-panel.is-active) .trail-tools {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .trail-tools {
+    left: calc(0.9rem + env(safe-area-inset-left, 0px));
+    bottom: max(0.55rem, calc(env(safe-area-inset-bottom, 0px) - 0.85rem));
+  }
+}
+
+.is-mobile-device .trail-tools {
+  left: calc(0.9rem + env(safe-area-inset-left, 0px));
+  bottom: max(0.55rem, calc(env(safe-area-inset-bottom, 0px) - 0.85rem));
+}
+
+.trail-tools[hidden] {
+  display: none;
+}
+
+.trail-save,
+.trail-clear {
+  position: relative;
+  min-height: 28px;
+  padding: 0 0.45rem;
+  border: 0;
+  background: transparent;
+  color: rgba(245, 247, 251, 0.4);
+  font: inherit;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+/* phones: just the words on the mark's line, with a bigger invisible tap area */
+@media (max-width: 760px) {
+  .trail-clear { min-height: 0; padding: 0; line-height: normal; }
+  .trail-clear::before { content: ""; position: absolute; inset: -0.7rem -0.6rem; }
+}
+
+.is-mobile-device .trail-clear { min-height: 0; padding: 0; line-height: normal; }
+.is-mobile-device .trail-clear::before { content: ""; position: absolute; inset: -0.7rem -0.6rem; }
+
+.trail-save:hover,
+.trail-save:focus-visible,
+.trail-clear:hover,
+.trail-clear:focus-visible {
+  outline: none;
+  color: rgb(var(--accent-rgb));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trail-tick { transition: none; }
+}
+
+/* Cam's hidden sky page (#constellation, js/trails.js + js/sky.js): a full
+   screen of night sky in place of the site, with a quiet row of buttons */
+.kk-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #030409;
+  color: #f5f7fb;
+  overflow: hidden;
+}
+
+html.is-sky-open,
+html.is-sky-open body { overflow: hidden; }
+
+.kk-sky-stage,
+.kk-sky-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.kk-sky-twinkle { animation: kk-twinkle 5s ease-in-out infinite; }
+
+@keyframes kk-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+
+.kk-sky-count {
+  position: absolute;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  text-transform: lowercase;
+  color: rgba(245, 247, 251, 0.45);
+}
+
+.kk-sky-bar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0.55;
+  transition: opacity var(--ease);
+}
+
+.kk-sky-bar:hover,
+.kk-sky-bar:focus-within { opacity: 1; }
+
+.kk-sky-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(3, 4, 9, 0.6);
+  color: #f5f7fb;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.kk-sky-input:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.6); }
+
+.kk-sky-bar button {
+  min-height: 32px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(245, 247, 251, 0.7);
+  font: inherit;
+  font-size: 0.68rem;
+  text-transform: lowercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kk-sky-bar button:hover,
+.kk-sky-bar button:focus-visible { color: rgb(var(--accent-rgb)); outline: none; }
+
+.kk-sky-note {
+  position: absolute;
+  left: 50%;
+  bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: rgba(245, 247, 251, 0.55);
+}
+
+@media (max-width: 520px) {
+  .kk-sky-bar { flex-wrap: wrap; justify-content: center; }
+  .kk-sky-input { flex-basis: 100%; }
+  .kk-sky-note { bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-sky-twinkle { animation: none; }
+}
+
+/* ── Drift (js/drift.js) ─────────────────────────────────────────────────── */
+/* holding the photo fills a thin ring around its edge: a third of the way
+   round means "drift", the full ring means "go deep" */
+
+#centerHub {
+  -webkit-touch-callout: none;   /* no image or link menu on a long press */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drift-ring {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(rgba(var(--accent-rgb), 0.85) calc(var(--drift, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  transition: opacity 160ms ease;
+}
+
+#centerHub.is-drift-armed .drift-ring { opacity: 1; }
+#centerHub.is-drift-deep .drift-ring {
+  background: rgba(var(--accent-rgb), 1);
+  box-shadow: inset 0 0 18px rgba(var(--accent-rgb), 0.5);
+}
+
+.kk-drift-bar .kk-route-title { letter-spacing: 0.08em; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* no sweeping fill: the ring just appears, then brightens for deep */
+  .drift-ring { transition: none; background: rgba(var(--accent-rgb), 0.55); }
+}
+
+/* ── Screen readers (a first, small step; a fuller pass comes later) ──────── */
+/* read aloud, never shown */
+.kk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
