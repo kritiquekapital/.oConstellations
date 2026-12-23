@@ -4,20 +4,185 @@
     "stars": 13,
     "first": "2026-12-23",
     "count": 1,
-    "file": "sky/nwboxd.png"
+    "file": "sky/nwboxd.png",
+    "v": 2,
+    "points": [
+      [
+        10.1,
+        72.08
+      ],
+      [
+        64.09,
+        6.63
+      ],
+      [
+        91.08,
+        30.21
+      ],
+      [
+        93.57,
+        63.44
+      ],
+      [
+        11.09,
+        26.22
+      ],
+      [
+        12.32,
+        24.31
+      ],
+      [
+        93.57,
+        36.56
+      ],
+      [
+        4.43,
+        51.65
+      ],
+      [
+        4.4,
+        50
+      ],
+      [
+        4.43,
+        48.35
+      ],
+      [
+        86.89,
+        23.2
+      ],
+      [
+        9.33,
+        70.63
+      ],
+      [
+        8.61,
+        69.15
+      ]
+    ],
+    "names": [
+      "Seven Samurai",
+      ".oRotation",
+      "visual principles made visceral",
+      "dreams in the interface",
+      "The Turk in the Machine",
+      "Don’t You Want to Leave Yet?",
+      "failure to hold",
+      "The Soviet Era and National Expression",
+      "The Ukraine Trilogy",
+      "The Soviet Era and Collective Identity",
+      "ideo.cam Analytics SQL",
+      "City of God",
+      "Shadows of Forgotten Ancestors"
+    ]
   },
   {
     "path": "ipgmo.4t10s.48vul.8mhab.8kjyk.dtghj.22pa7.gvzy6.vnfs3.03f8w.ajwib.0vzzt.wum8s",
     "stars": 13,
     "first": "2026-12-23",
     "count": 1,
-    "file": "sky/jsymld.png"
+    "file": "sky/jsymld.png",
+    "v": 2,
+    "points": [
+      [
+        10.1,
+        72.08
+      ],
+      [
+        54.77,
+        4.65
+      ],
+      [
+        91.08,
+        30.21
+      ],
+      [
+        93.57,
+        63.44
+      ],
+      [
+        11.09,
+        26.22
+      ],
+      [
+        12.32,
+        24.31
+      ],
+      [
+        86.89,
+        23.2
+      ],
+      [
+        9.33,
+        70.63
+      ],
+      [
+        8.61,
+        69.15
+      ],
+      [
+        95.09,
+        43.2
+      ],
+      [
+        4.43,
+        51.65
+      ],
+      [
+        4.4,
+        50
+      ],
+      [
+        64.09,
+        6.63
+      ]
+    ],
+    "names": [
+      "Seven Samurai",
+      ".oPipeline",
+      "visual principles made visceral",
+      "dreams in the interface",
+      "The Turk in the Machine",
+      "Don’t You Want to Leave Yet?",
+      "ideo.cam Analytics SQL",
+      "City of God",
+      "Shadows of Forgotten Ancestors",
+      "conditions of symmetry",
+      "The Soviet Era and National Expression",
+      "The Ukraine Trilogy",
+      ".oRotation"
+    ]
   },
   {
     "path": "ipgmo.wum8s.48vul.swet3",
     "stars": 4,
     "first": "2026-12-23",
     "count": 1,
-    "file": "sky/scmca4.png"
+    "file": "sky/scmca4.png",
+    "v": 2,
+    "points": [
+      [
+        10.1,
+        72.08
+      ],
+      [
+        64.09,
+        6.63
+      ],
+      [
+        91.08,
+        30.21
+      ],
+      [
+        91.08,
+        69.79
+      ]
+    ],
+    "names": [
+      "Seven Samurai",
+      ".oRotation",
+      "visual principles made visceral",
+      "emphasis"
+    ]
   }
 ]
