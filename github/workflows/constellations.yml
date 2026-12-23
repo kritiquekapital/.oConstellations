@@ -1,0 +1,44 @@
+name: constellations
+
+on:
+  schedule:
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: constellations
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install --no-audit --no-fund
+
+      - name: Draw new constellations
+        run: npm run build
+        env:
+          COLLECTOR_URL: ${{ secrets.COLLECTOR_URL }}
+          COLLECTOR_KEY: ${{ secrets.COLLECTOR_KEY }}
+          SITE_REPO: kritiquekapital/kritiquekapital
+
+      - name: Save them
+        run: |
+          git config user.name ".oConstellations"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sky data
+          if git diff --cached --quiet; then
+            echo "Nothing new this week."
+          else
+            git commit -m "New constellations"
+            git push
+          fi
