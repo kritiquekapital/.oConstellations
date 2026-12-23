@@ -9,15 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    :root { --accent: 143, 214, 255; --text: #f5f7fb; }
+    :root { --accent: 143, 214, 255; --text: #f5f7fb; --ease: 220ms ease; }
     * { box-sizing: border-box; }
+    html, body { margin: 0; }
     body {
-      margin: 0;
       min-height: 100vh;
       background: radial-gradient(ellipse at 50% 0%, #0d1730 0%, #070b17 45%, #030409 100%) fixed;
       color: var(--text);
       font-family: Archivo, Helvetica, Arial, sans-serif;
     }
+    body.is-viewing { overflow: hidden; }
+    button { font: inherit; }
+
+    /* ── the grid ── */
     header {
       display: flex;
       align-items: baseline;
@@ -34,20 +38,105 @@
       gap: 1rem;
       padding: 0 1.4rem calc(2rem + env(safe-area-inset-bottom, 0px));
     }
-    a.star {
+    .star {
       display: block;
+      width: 100%;
+      padding: 0;
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.06);
+      background: none;
       color: inherit;
-      text-decoration: none;
-      transition: border-color 200ms ease, transform 200ms ease;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color var(--ease), transform var(--ease);
     }
-    a.star:hover, a.star:focus-visible { border-color: rgba(var(--accent), 0.5); transform: translateY(-2px); outline: none; }
-    a.star img { display: block; width: 100%; aspect-ratio: 124 / 132; object-fit: cover; background: #030409; }
-    a.star p { margin: 0; padding: 0.55rem 0.7rem 0.65rem; font-size: 0.68rem; letter-spacing: 0.1em; color: rgba(245, 247, 251, 0.55); }
+    .star:hover, .star:focus-visible { border-color: rgba(var(--accent), 0.5); transform: translateY(-2px); outline: none; }
+    .star img { display: block; width: 100%; aspect-ratio: 124 / 132; object-fit: cover; background: #030409; }
+    .star span { display: block; padding: 0.55rem 0.7rem 0.65rem; font-size: 0.68rem; letter-spacing: 0.1em; color: rgba(245, 247, 251, 0.55); }
     .empty { grid-column: 1 / -1; padding: 4rem 0; text-align: center; font-size: 0.8rem; color: rgba(245, 247, 251, 0.45); }
-    @media (prefers-reduced-motion: reduce) { a.star { transition: none; } a.star:hover { transform: none; } }
+
+    /* ── the full-screen sky ── */
+    .viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      background: #030409;
+      opacity: 0;
+      transition: opacity 300ms ease;
+    }
+    .viewer.is-open { opacity: 1; }
+    .viewer[hidden] { display: none; }
+    .viewer svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+
+    .twinkle { animation: twinkle 5s ease-in-out infinite; }
+    @keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
+
+    /* stars and lines arrive in the order the visitor opened the pieces */
+    .seg { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: trace var(--dur) ease-out var(--delay) forwards; }
+    @keyframes trace { to { stroke-dashoffset: 0; } }
+    .lit { opacity: 0; transform-box: fill-box; transform-origin: center; animation: light 520ms ease-out var(--delay) forwards; }
+    @keyframes light { 0% { opacity: 0; transform: scale(0.2); } 60% { opacity: 1; transform: scale(1.35); } 100% { opacity: 1; transform: scale(1); } }
+    .hit { fill: transparent; cursor: pointer; outline: none; }
+
+    .tip {
+      position: absolute;
+      z-index: 2;
+      transform: translate(-50%, calc(-100% - 14px));
+      padding: 0.4rem 0.65rem;
+      border: 1px solid rgba(var(--accent), 0.35);
+      border-radius: 999px;
+      background: rgba(3, 4, 9, 0.85);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .tip small { margin-right: 0.4rem; color: rgba(var(--accent), 0.85); }
+    .tip[hidden] { display: none; }
+
+    .v-top, .v-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0 1.2rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      color: rgba(245, 247, 251, 0.5);
+    }
+    .v-top { top: calc(1rem + env(safe-area-inset-top, 0px)); }
+    .v-bottom { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+    .v-btn {
+      min-height: 36px;
+      padding: 0 0.7rem;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: rgba(245, 247, 251, 0.6);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+    }
+    .v-btn:hover, .v-btn:focus-visible { color: rgb(var(--accent)); outline: none; }
+    .v-btn[disabled] { opacity: 0.2; cursor: default; }
+    .v-walk { color: rgba(245, 247, 251, 0.6); text-decoration: none; }
+    .v-walk:hover, .v-walk:focus-visible { color: rgb(var(--accent)); outline: none; }
+    .v-nav { display: flex; gap: 0.2rem; }
+
+    @media (max-width: 560px) {
+      .v-bottom { flex-direction: column; align-items: center; gap: 0.3rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .star, .viewer { transition: none; }
+      .star:hover { transform: none; }
+      .twinkle, .seg, .lit { animation: none; stroke-dashoffset: 0; opacity: 1; }
+    }
   </style>
 </head>
 <body>
@@ -56,34 +145,223 @@
     <span class="count" id="count"></span>
     <a href="https://kritiquekapital.com">kritiquekapital.com</a>
   </header>
-  <main id="sky"><p class="empty">The first constellations show up after the next weekly run.</p></main>
+  <main id="grid"><p class="empty">The first constellations show up after the next weekly run.</p></main>
+
+  <section class="viewer" id="viewer" hidden aria-label="constellation" aria-modal="true" role="dialog">
+    <div class="v-top">
+      <span id="v-count"></span>
+      <button type="button" class="v-btn" id="v-close">close</button>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="v-bottom">
+      <div class="v-nav">
+        <button type="button" class="v-btn" id="v-prev" aria-label="previous constellation">← prev</button>
+        <button type="button" class="v-btn" id="v-next" aria-label="next constellation">next →</button>
+      </div>
+      <a class="v-walk" id="v-walk" href="https://kritiquekapital.com">walk this path on kritiquekapital.com</a>
+    </div>
+  </section>
+
   <script>
-    // Each picture opens the same path as a live sky on the site.
-    fetch("data/constellations.json", { cache: "no-cache" })
-      .then(res => res.ok ? res.json() : [])
-      .then(list => {
-        if (!Array.isArray(list)) return;
-        list = list.filter(item => !item.hidden);   // trails a later visit carried further
-        if (!list.length) return;
-        const sky = document.getElementById("sky");
-        sky.textContent = "";
-        document.getElementById("count").textContent = `${list.length} so far`;
-        list.forEach(item => {
-          const a = document.createElement("a");
-          a.className = "star";
-          a.href = `https://kritiquekapital.com/#constellation/${encodeURIComponent(item.path)}`;
-          const img = document.createElement("img");
-          img.src = item.file;
-          img.loading = "lazy";
-          img.alt = `a constellation of ${item.stars} stars`;
-          const p = document.createElement("p");
-          const day = new Date(item.first + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-          p.textContent = `${item.stars} stars · ${day}`;
-          a.append(img, p);
-          sky.append(a);
-        });
-      })
-      .catch(() => {});
+  (() => {
+    const NS = "http://www.w3.org/2000/svg";
+    const ACCENT = "143, 214, 255";
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const grid = document.getElementById("grid");
+    const viewer = document.getElementById("viewer");
+    const tip = document.getElementById("tip");
+    const prevBtn = document.getElementById("v-prev");
+    const nextBtn = document.getElementById("v-next");
+    let list = [], ring = [], at = -1, opener = null;
+
+    const dayOf = item => new Date(item.first + "T12:00:00")
+      .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
+    const slugOf = item => (item.file || "").replace(/^sky\//, "").replace(/\.png$/, "");
+
+    // a small seeded random, so each sky keeps its own scatter of far stars
+    function seeded(text) {
+      let s = 0x9e3779b9;
+      for (let i = 0; i < text.length; i++) s = Math.imul(s ^ text.charCodeAt(i), 0x85ebca6b) >>> 0;
+      return () => {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const el = (name, attrs = {}) => {
+      const node = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    };
+
+    function drawSky(item) {
+      viewer.querySelector("svg")?.remove();
+      hideTip();
+      const svg = el("svg", { viewBox: "-60 -60 220 220", preserveAspectRatio: "xMidYMid slice", role: "img",
+        "aria-label": `a constellation of ${item.stars} stars` });
+      svg.innerHTML = `<defs>
+        <radialGradient id="night" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#0d1730"/><stop offset="0.55" stop-color="#070b17"/><stop offset="1" stop-color="#030409"/></radialGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="rgb(${ACCENT})" stop-opacity="0.75"/><stop offset="0.35" stop-color="rgb(${ACCENT})" stop-opacity="0.22"/><stop offset="1" stop-color="rgb(${ACCENT})" stop-opacity="0"/></radialGradient>
+      </defs><rect x="-60" y="-60" width="220" height="220" fill="url(#night)"/>`;
+
+      const rand = seeded(item.path);
+      for (let i = 0; i < 420; i++) {
+        const big = rand();
+        const c = el("circle", { cx: (-60 + rand() * 220).toFixed(2), cy: (-60 + rand() * 220).toFixed(2),
+          r: (0.05 + big * big * big * 0.32).toFixed(3), fill: "#fff", opacity: (0.12 + rand() * 0.55).toFixed(2) });
+        if (rand() < 0.18) {
+          c.classList.add("twinkle");
+          c.style.animationDelay = `-${(rand() * 6).toFixed(1)}s`;
+          c.style.animationDuration = `${(3 + rand() * 4).toFixed(1)}s`;
+        }
+        svg.append(c);
+      }
+
+      const points = item.points || [];
+      const lit = new Set(points.map(p => p.join(",")));
+      ring.forEach(p => { if (!lit.has(p.join(","))) svg.append(el("circle", { cx: p[0], cy: p[1], r: 0.2, fill: "#dfe8ff", opacity: 0.32 })); });
+
+      // lines, traced one after another
+      const STEP = 0.55;   // seconds between stars
+      for (let i = 1; i < points.length; i++) {
+        const [x1, y1] = points[i - 1], [x2, y2] = points[i];
+        const len = Math.hypot(x2 - x1, y2 - y1).toFixed(2);
+        const seg = el("line", { x1, y1, x2, y2, stroke: `rgba(${ACCENT},0.55)`, "stroke-width": 0.2, "stroke-linecap": "round", class: "seg" });
+        seg.style.setProperty("--len", len);
+        seg.style.setProperty("--delay", `${(0.3 + (i - 1) * STEP + 0.25).toFixed(2)}s`);
+        seg.style.setProperty("--dur", `${STEP}s`);
+        svg.append(seg);
+      }
+
+      // stars, each one a piece the visitor opened
+      points.forEach(([x, y], i) => {
+        const r = i === 0 ? 0.75 : 0.6;
+        const delay = `${(0.3 + i * STEP).toFixed(2)}s`;
+        const g = el("g", { class: "lit" });
+        g.style.setProperty("--delay", delay);
+        g.append(el("circle", { cx: x, cy: y, r: r * 4, fill: "url(#glow)" }), el("circle", { cx: x, cy: y, r, fill: "#fff" }));
+        svg.append(g);
+        const name = (item.names || [])[i] || "";
+        const hit = el("circle", { cx: x, cy: y, r: 3, class: "hit", tabindex: 0, role: "img", "aria-label": `${i + 1}. ${name}` });
+        const show = () => showTip(hit, i + 1, name);
+        hit.addEventListener("mouseenter", show);
+        hit.addEventListener("focus", show);
+        hit.addEventListener("click", event => { event.stopPropagation(); show(); });
+        hit.addEventListener("mouseleave", hideTip);
+        hit.addEventListener("blur", hideTip);
+        svg.append(hit);
+      });
+
+      viewer.prepend(svg);
+    }
+
+    function showTip(target, number, name) {
+      if (!name) return;
+      const box = target.getBoundingClientRect();
+      tip.innerHTML = "";
+      const n = document.createElement("small");
+      n.textContent = String(number);
+      tip.append(n, document.createTextNode(name));
+      tip.style.left = `${Math.min(Math.max(box.left + box.width / 2, 80), innerWidth - 80)}px`;
+      tip.style.top = `${box.top + box.height / 2}px`;
+      tip.hidden = false;
+    }
+    function hideTip() { tip.hidden = true; }
+
+    function show(index, push = true) {
+      if (!list[index]) return;
+      at = index;
+      const item = list[index];
+      drawSky(item);
+      document.getElementById("v-count").textContent = `${item.stars} stars · ${dayOf(item)}`;
+      document.getElementById("v-walk").href = `https://kritiquekapital.com/#constellation/${encodeURIComponent(item.path)}`;
+      prevBtn.disabled = index === 0;
+      nextBtn.disabled = index === list.length - 1;
+      const hash = `#${slugOf(item)}`;
+      if (push && location.hash !== hash) history.pushState({ sky: index }, "", hash);
+    }
+
+    function open(index, push = true) {
+      opener = document.activeElement;
+      viewer.hidden = false;
+      document.body.classList.add("is-viewing");
+      show(index, push);
+      requestAnimationFrame(() => viewer.classList.add("is-open"));
+      document.getElementById("v-close").focus({ preventScroll: true });
+    }
+
+    function close(push = true) {
+      if (viewer.hidden) return;
+      viewer.classList.remove("is-open");
+      document.body.classList.remove("is-viewing");
+      hideTip();
+      setTimeout(() => { viewer.hidden = true; viewer.querySelector("svg")?.remove(); }, still ? 0 : 300);
+      if (push && location.hash) history.pushState(null, "", location.pathname);
+      opener?.focus?.({ preventScroll: true });
+      at = -1;
+    }
+
+    document.getElementById("v-close").addEventListener("click", () => close());
+    prevBtn.addEventListener("click", () => show(at - 1));
+    nextBtn.addEventListener("click", () => show(at + 1));
+    viewer.addEventListener("click", hideTip);
+
+    document.addEventListener("keydown", event => {
+      if (viewer.hidden) return;
+      if (event.key === "Escape") close();
+      else if (event.key === "ArrowLeft") show(at - 1);
+      else if (event.key === "ArrowRight") show(at + 1);
+    });
+
+    // swipe left or right to move between skies
+    let touchX = null;
+    viewer.addEventListener("touchstart", event => { touchX = event.touches[0].clientX; }, { passive: true });
+    viewer.addEventListener("touchend", event => {
+      if (touchX === null) return;
+      const dx = event.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(dx) > 60) show(at + (dx < 0 ? 1 : -1));
+    });
+
+    // the browser's back button closes the sky, and a shared link opens it
+    const fromHash = () => {
+      const slug = location.hash.slice(1);
+      const index = slug ? list.findIndex(item => slugOf(item) === slug) : -1;
+      if (index >= 0) viewer.hidden ? open(index, false) : show(index, false);
+      else close(false);
+    };
+    addEventListener("popstate", fromHash);
+
+    Promise.all([
+      fetch("data/constellations.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []),
+      fetch("data/ring.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : []).catch(() => [])
+    ]).then(([data, ringData]) => {
+      ring = Array.isArray(ringData) ? ringData : [];
+      list = (Array.isArray(data) ? data : []).filter(item => !item.hidden && item.points?.length);
+      if (!list.length) return;
+      grid.textContent = "";
+      document.getElementById("count").textContent = `${list.length} so far`;
+      list.forEach((item, i) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "star";
+        card.setAttribute("aria-label", `open a constellation of ${item.stars} stars from ${dayOf(item)}`);
+        const img = document.createElement("img");
+        img.src = item.file;
+        img.loading = "lazy";
+        img.alt = "";
+        const label = document.createElement("span");
+        label.textContent = `${item.stars} stars · ${dayOf(item)}`;
+        card.append(img, label);
+        card.addEventListener("click", () => open(i));
+        grid.append(card);
+      });
+      fromHash();
+    }).catch(() => {});
+  })();
   </script>
 </body>
 </html>
