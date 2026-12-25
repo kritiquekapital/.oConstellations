@@ -176,6 +176,7 @@
 
     const dayOf = item => new Date(item.first + "T12:00:00")
       .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
+    const starsOf = item => `${item.stars} ${item.stars === 1 ? "star" : "stars"}`;
     const slugOf = item => (item.file || "").replace(/^sky\//, "").replace(/\.png$/, "");
 
     // a small seeded random, so each sky keeps its own scatter of far stars
@@ -201,7 +202,7 @@
       viewer.querySelector("svg")?.remove();
       hideTip();
       const svg = el("svg", { viewBox: "-60 -60 220 220", preserveAspectRatio: "xMidYMid slice", role: "img",
-        "aria-label": `a constellation of ${item.stars} stars` });
+        "aria-label": `a constellation of ${starsOf(item)}` });
       svg.innerHTML = `<defs>
         <radialGradient id="night" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#0d1730"/><stop offset="0.55" stop-color="#070b17"/><stop offset="1" stop-color="#030409"/></radialGradient>
         <radialGradient id="glow"><stop offset="0" stop-color="rgb(${ACCENT})" stop-opacity="0.75"/><stop offset="0.35" stop-color="rgb(${ACCENT})" stop-opacity="0.22"/><stop offset="1" stop-color="rgb(${ACCENT})" stop-opacity="0"/></radialGradient>
@@ -276,7 +277,7 @@
       at = index;
       const item = list[index];
       drawSky(item);
-      document.getElementById("v-count").textContent = `${item.stars} stars · ${dayOf(item)}`;
+      document.getElementById("v-count").textContent = `${starsOf(item)} · ${dayOf(item)}`;
       document.getElementById("v-walk").href = `https://kritiquekapital.com/#constellation/${encodeURIComponent(item.path)}`;
       prevBtn.disabled = index === 0;
       nextBtn.disabled = index === list.length - 1;
@@ -348,13 +349,13 @@
         const card = document.createElement("button");
         card.type = "button";
         card.className = "star";
-        card.setAttribute("aria-label", `open a constellation of ${item.stars} stars from ${dayOf(item)}`);
+        card.setAttribute("aria-label", `open a constellation of ${starsOf(item)} from ${dayOf(item)}`);
         const img = document.createElement("img");
         img.src = item.file;
         img.loading = "lazy";
         img.alt = "";
         const label = document.createElement("span");
-        label.textContent = `${item.stars} stars · ${dayOf(item)}`;
+        label.textContent = `${starsOf(item)} · ${dayOf(item)}`;
         card.append(img, label);
         card.addEventListener("click", () => open(i));
         grid.append(card);

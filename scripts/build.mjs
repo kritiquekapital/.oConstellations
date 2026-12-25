@@ -3,15 +3,19 @@
 //    public site repo, so the stars always sit where the live wheel puts them.
 // 2. Read every trail from the collector (collector/worker.js, a Cloudflare
 //    Worker the site sends trails to).
-// 3. Draw each new trail as a picture (sky/<code>.svg and .png) and list it in
-//    data/constellations.json, which the gallery page reads. A trail kept in a
-//    visitor's browser keeps growing on later visits, so a trail that turns out
-//    to be the start of a longer one stays on file but is hidden from the gallery.
+// 3. Draw each walk as a picture (sky/<name>.svg and .png) and list it in
+//    data/constellations.json, which the gallery page reads. Every walk goes up,
+//    one piece or two hundred. Each trail has its own random id from the
+//    visitor's browser, so two walks that happen to match stay two walks, and a
+//    walk is only ever replaced by a longer one with the same id (its picture
+//    is redrawn in place). Each walk keeps the season it ended in; trails from
+//    before seasons were sent get theirs from the date.
 //
 // Run it yourself with: COLLECTOR_URL=... COLLECTOR_KEY=... npm run build
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
@@ -24,6 +28,21 @@ const KEY = process.env.COLLECTOR_KEY;
 
 // Bump this when the pictures' look changes, and every picture is redrawn once.
 const DRAW_VERSION = 2;
+
+const SEASONS = new Set(["winter", "spring", "summer", "autumn"]);
+
+// the season by the time of year, in Boston (the same months as the site's js/season.js)
+function seasonOf(time) {
+  const m = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "numeric" }).format(new Date(time))) - 1;
+  if (m === 11 || m <= 1) return "winter";
+  if (m <= 4) return "spring";
+  if (m <= 7) return "summer";
+  return "autumn";
+}
+
+// the public name for a trail: a short hash of its id, so the id itself (which
+// lets the site grow that walk) never goes into this public repo
+const keyOf = id => createHash("sha256").update(String(id)).digest("hex").slice(0, 10);
 
 // ── 1. the site's drawing code ──────────────────────────────────────────────
 
@@ -98,25 +117,27 @@ async function archivo() {
 
 // ── 2. the recorded trails ──────────────────────────────────────────────────
 
-async function recordedPaths() {
+// one row per walk, each with its own id, never merged
+async function recordedWalks() {
   if (!COLLECTOR || !KEY) throw new Error("COLLECTOR_URL and COLLECTOR_KEY need to be set");
   const res = await fetch(`${COLLECTOR}/trails`, { headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" } });
   if (!res.ok) throw new Error(`the collector said ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const rows = await res.json();
-  // the same trail from different visits counts once, with how many sent it
-  const byPath = new Map();
+  const walks = [];
   (Array.isArray(rows) ? rows : []).forEach(row => {
     const path = String(row?.path ?? "").trim();
-    if (!path) return;
+    const id = String(row?.id ?? row?.visit ?? "").trim();   // older collectors call it visit
+    if (!path || !id) return;
     const at = Number(row.at) || Date.now();
-    const seen = byPath.get(path);
-    if (seen) { seen.count++; seen.at = Math.min(seen.at, at); }
-    else byPath.set(path, { path, count: 1, at });
+    const first = Number(row.first) || at;
+    // the season it ended in, sent by the site; older trails get it from the date
+    const season = SEASONS.has(row.season) ? row.season : seasonOf(at);
+    walks.push({ key: keyOf(id), path, at, first, season });
   });
-  return [...byPath.values()];
+  return walks;
 }
 
-const isStartOf = (short, long) => long !== short && long.startsWith(short + ".");
+const stopsIn = text => String(text).split(".").filter(Boolean).length;
 
 // ── 3. drawing and listing ──────────────────────────────────────────────────
 
@@ -128,11 +149,11 @@ async function main() {
 
   const listFile = join(ROOT, "data/constellations.json");
   const list = existsSync(listFile) ? JSON.parse(await readFile(listFile, "utf8")) : [];
-  const byPath = new Map(list.map(item => [item.path, item]));
+  const byKey = new Map(list.filter(item => item.key).map(item => [item.key, item]));
 
-  const rows = await recordedPaths();
+  const rows = await recordedWalks();
   await mkdir(join(ROOT, "sky"), { recursive: true });
-  let added = 0, skipped = 0, redrawn = 0;
+  let added = 0, grown = 0, skipped = 0, redrawn = 0;
 
   const draw = async (item, path) => {
     const svg = sky.skySVG(path, { date: new Date(item.first + "T12:00:00") });
@@ -145,38 +166,58 @@ async function main() {
     item.v = DRAW_VERSION;
   };
 
-  for (const { path: text, count, at } of rows) {
-    if (rows.some(other => isStartOf(text, other.path))) continue;   // still growing
-    const { path, missing } = sky.readPath(text);
-    if (path.length < 2) { skipped++; continue; }
-    const known = byPath.get(text);
-    if (known) { known.count = Math.max(known.count ?? 1, count); continue; }
+  // pictures drawn before ids existed are listed by path alone: the first
+  // trail with that same path takes it over, so it isn't drawn twice
+  const unclaimed = list.filter(item => !item.key);
 
-    // a stable file name from the path itself
-    const name = sky.codeOf(text) + path.length.toString(36);
-    const item = { path: text, stars: path.length, first: new Date(at).toISOString().slice(0, 10), count, file: `sky/${name}.png` };
+  for (const { key, path: text, at, first, season } of rows) {
+    const { path, missing } = sky.readPath(text);
+    if (path.length < 1) { skipped++; continue; }   // none of its pieces are on the site now
+
+    let item = byKey.get(key);
+    if (!item) {
+      const old = unclaimed.find(o => o.path === text);
+      if (old) {
+        unclaimed.splice(unclaimed.indexOf(old), 1);
+        old.key = key;
+        byKey.set(key, old);
+        item = old;
+      }
+    }
+
+    if (item) {
+      item.season = season;
+      // the same walk, carried further: replace it only with a longer one
+      if (item.path !== text && stopsIn(text) > stopsIn(item.path)) {
+        item.path = text;
+        item.stars = path.length;
+        if (missing) item.missing = missing; else delete item.missing;
+        await draw(item, path);
+        grown++;
+      }
+      continue;
+    }
+
+    // a new walk, named after its key, so it keeps its file as it grows
+    item = { key, path: text, stars: path.length, first: new Date(first).toISOString().slice(0, 10), season, file: `sky/${key}.png` };
     if (missing) item.missing = missing;
     await draw(item, path);
     list.push(item);
-    byPath.set(text, item);
+    byKey.set(key, item);
     added++;
   }
 
   // every trail on file: redraw pictures from an older look, and save where
   // each star sits and which piece it is, for the gallery's live sky
   for (const item of list) {
+    if (!SEASONS.has(item.season)) item.season = seasonOf(item.first + "T12:00:00-05:00");
+    delete item.hidden;   // nothing is hidden any more
     const { path } = sky.readPath(item.path);
-    if (path.length < 2) continue;
+    if (path.length < 1) continue;
     if (item.v !== DRAW_VERSION) { await draw(item, path); redrawn++; }
     item.points = path.map(c => { const p = sky.pointOf(c); return p ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; }).filter(Boolean);
     item.names = path.map(c => names.get(c) ?? c.split("/").pop().replace(/-/g, " "));
   }
-
-  // hide any drawn trail that a later visit carried further
-  list.forEach(item => {
-    const longer = list.some(other => isStartOf(item.path, other.path));
-    if (longer) item.hidden = true; else delete item.hidden;
-  });
 
   // the ring of every piece, as faint stars behind each constellation
   const ring = [...sky.known].map(c => sky.pointOf(c)).filter(Boolean).map(p => [+p.x.toFixed(2), +p.y.toFixed(2)]);
@@ -185,7 +226,7 @@ async function main() {
 
   list.sort((a, b) => (b.first.localeCompare(a.first)) || (b.stars - a.stars));
   await writeFile(listFile, JSON.stringify(list, null, 2) + "\n");
-  console.log(`${rows.length} trails collected, ${added} new drawn, ${redrawn} redrawn, ${skipped} too short, ${list.filter(i => !i.hidden).length} showing in the gallery.`);
+  console.log(`${rows.length} walks collected, ${added} new drawn, ${grown} grown, ${redrawn} redrawn, ${skipped} with no pieces left on the site, ${list.length} in the gallery.`);
 }
 
 main().catch(error => { console.error(error.message || error); process.exit(1); });
