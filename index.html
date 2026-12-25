@@ -72,11 +72,12 @@
     .twinkle { animation: twinkle 5s ease-in-out infinite; }
     @keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
 
-    /* stars and lines arrive in the order the visitor opened the pieces */
-    .seg { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: trace var(--dur) ease-out var(--delay) forwards; }
-    @keyframes trace { to { stroke-dashoffset: 0; } }
-    .lit { opacity: 0; transform-box: fill-box; transform-origin: center; animation: light 520ms ease-out var(--delay) forwards; }
-    @keyframes light { 0% { opacity: 0; transform: scale(0.2); } 60% { opacity: 1; transform: scale(1.35); } 100% { opacity: 1; transform: scale(1); } }
+    /* the walk, drawn in a season (the night sky behind it never changes);
+       a new season fades in where the old one was */
+    .trail { transition: opacity 520ms ease, transform 700ms ease; transform-box: view-box; transform-origin: 50px 50px; }
+    .trail.is-arriving { opacity: 0; transform: scale(0.97); }
+    .trail.is-leaving, .trail.is-swapping { opacity: 0; }
+    .trail.is-leaving { pointer-events: none; }
     .hit { fill: transparent; cursor: pointer; outline: none; }
 
     .tip {
@@ -128,14 +129,52 @@
     .v-walk:hover, .v-walk:focus-visible { color: rgb(var(--accent)); outline: none; }
     .v-nav { display: flex; gap: 0.2rem; }
 
+    /* nav on the left, season dots in the middle, the walk link on the right */
+    .v-bottom { display: grid; grid-template-columns: 1fr auto 1fr; }
+    .v-nav { justify-self: start; }
+    .v-walk { justify-self: end; text-align: right; }
+
+    /* four dots: tap one to redraw the walk in that season */
+    .v-seasons { display: flex; gap: 0.1rem; }
+    .v-seasons[hidden] { display: none; }
+    .v-season {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .v-season::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgb(var(--dot));
+      opacity: 0.4;
+      box-shadow: 0 0 0 0 rgba(var(--dot), 0);
+      transition: opacity var(--ease), box-shadow var(--ease), transform var(--ease);
+    }
+    .v-season:hover::before { opacity: 0.75; }
+    .v-season[aria-pressed="true"]::before { opacity: 1; transform: scale(1.15); box-shadow: 0 0 0 3px #030409, 0 0 0 4px rgba(var(--dot), 0.7); }
+    .v-season:focus-visible { outline: none; }
+    .v-season:focus-visible::before { opacity: 1; box-shadow: 0 0 0 3px #030409, 0 0 0 4px rgba(245, 247, 251, 0.7); }
+
     @media (max-width: 560px) {
-      .v-bottom { flex-direction: column; align-items: center; gap: 0.3rem; }
+      .v-bottom { grid-template-columns: auto; justify-items: center; gap: 0.3rem; }
+      .v-seasons { order: -1; }
+      .v-nav, .v-walk { justify-self: center; text-align: center; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       .star, .viewer { transition: none; }
       .star:hover { transform: none; }
-      .twinkle, .seg, .lit { animation: none; stroke-dashoffset: 0; opacity: 1; }
+      .twinkle { animation: none; }
+      .trail, .v-season::before { transition: none; }
     }
   </style>
 </head>
@@ -158,6 +197,7 @@
         <button type="button" class="v-btn" id="v-prev" aria-label="previous constellation">← prev</button>
         <button type="button" class="v-btn" id="v-next" aria-label="next constellation">next →</button>
       </div>
+      <div class="v-seasons" id="v-seasons" role="group" aria-label="redraw in a season" hidden></div>
       <a class="v-walk" id="v-walk" href="https://kritiquekapital.com">walk this path on kritiquekapital.com</a>
     </div>
   </section>
@@ -165,14 +205,25 @@
   <script>
   (() => {
     const NS = "http://www.w3.org/2000/svg";
-    const ACCENT = "143, 214, 255";
+    // each season's color (the same as the site's js/sky.js), in the year's order
+    const SEASONS = {
+      winter: "143, 214, 255",
+      spring: "142, 223, 192",
+      summer: "252, 179, 207",
+      autumn: "239, 196, 136"
+    };
+    const ACCENT = SEASONS.winter;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const grid = document.getElementById("grid");
     const viewer = document.getElementById("viewer");
     const tip = document.getElementById("tip");
+    const seasonDots = document.getElementById("v-seasons");
     const prevBtn = document.getElementById("v-prev");
     const nextBtn = document.getElementById("v-next");
     let list = [], ring = [], at = -1, opener = null;
+    let drawing = null, season = "winter";     // the opened walk, all four ways, and which one shows
+    const drawings = new Map();                // sky/<name>.json, fetched once each
+    const seasonOf = item => SEASONS[item.season] ? item.season : "winter";
 
     const dayOf = item => new Date(item.first + "T12:00:00")
       .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
@@ -198,9 +249,11 @@
       return node;
     };
 
+    // the night sky: the same for a walk in every season
     function drawSky(item) {
       viewer.querySelector("svg")?.remove();
       hideTip();
+      drawing = null;
       const svg = el("svg", { viewBox: "-60 -60 220 220", preserveAspectRatio: "xMidYMid slice", role: "img",
         "aria-label": `a constellation of ${starsOf(item)}` });
       svg.innerHTML = `<defs>
@@ -220,31 +273,44 @@
         }
         svg.append(c);
       }
+      viewer.prepend(svg);
 
-      const points = item.points || [];
-      const lit = new Set(points.map(p => p.join(",")));
-      ring.forEach(p => { if (!lit.has(p.join(","))) svg.append(el("circle", { cx: p[0], cy: p[1], r: 0.2, fill: "#dfe8ff", opacity: 0.32 })); });
+      // then the walk itself, in the season it was made in
+      season = seasonOf(item);
+      seasonDots.hidden = true;
+      loadDrawing(item).then(data => {
+        if (list[at] !== item || viewer.querySelector("svg") !== svg) return;   // moved on meanwhile
+        drawing = data;
+        if (data) { paint(season, true); seasonDots.hidden = false; }
+        else drawPoints(svg, item);
+      });
+    }
 
-      // lines, traced one after another
-      const STEP = 0.55;   // seconds between stars
-      for (let i = 1; i < points.length; i++) {
-        const [x1, y1] = points[i - 1], [x2, y2] = points[i];
-        const len = Math.hypot(x2 - x1, y2 - y1).toFixed(2);
-        const seg = el("line", { x1, y1, x2, y2, stroke: `rgba(${ACCENT},0.55)`, "stroke-width": 0.2, "stroke-linecap": "round", class: "seg" });
-        seg.style.setProperty("--len", len);
-        seg.style.setProperty("--delay", `${(0.3 + (i - 1) * STEP + 0.25).toFixed(2)}s`);
-        seg.style.setProperty("--dur", `${STEP}s`);
-        svg.append(seg);
+    function loadDrawing(item) {
+      const file = (item.file || "").replace(/\.png$/, ".json");
+      if (!drawings.has(file)) {
+        drawings.set(file, fetch(file, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null)
+          .then(data => (data && Object.keys(SEASONS).every(s => data[s]?.g)) ? data : null));
       }
+      return drawings.get(file);
+    }
 
-      // stars, each one a piece the visitor opened
-      points.forEach(([x, y], i) => {
-        const r = i === 0 ? 0.75 : 0.6;
-        const delay = `${(0.3 + i * STEP).toFixed(2)}s`;
-        const g = el("g", { class: "lit" });
-        g.style.setProperty("--delay", delay);
-        g.append(el("circle", { cx: x, cy: y, r: r * 4, fill: "url(#glow)" }), el("circle", { cx: x, cy: y, r, fill: "#fff" }));
-        svg.append(g);
+    // draw the opened walk in one season; the old drawing fades out where it is
+    function paint(which, first = false) {
+      const svg = viewer.querySelector("svg");
+      const data = drawing?.[which];
+      if (!svg || !data) return;
+      const item = list[at];
+      season = which;
+      hideTip();
+      viewer.style.setProperty("--accent", SEASONS[which]);
+      seasonDots.querySelectorAll(".v-season").forEach(dot => dot.setAttribute("aria-pressed", String(dot.dataset.season === which)));
+      svg.setAttribute("aria-label", `a constellation of ${starsOf(item)}, drawn as ${which}`);
+
+      const layer = el("g", { class: `trail ${first ? "is-arriving" : "is-swapping"}` });
+      layer.innerHTML = data.g;
+      // a name on every star
+      (data.stars || []).forEach(([x, y], i) => {
         const name = (item.names || [])[i] || "";
         const hit = el("circle", { cx: x, cy: y, r: 3, class: "hit", tabindex: 0, role: "img", "aria-label": `${i + 1}. ${name}` });
         const show = () => showTip(hit, i + 1, name);
@@ -253,11 +319,47 @@
         hit.addEventListener("click", event => { event.stopPropagation(); show(); });
         hit.addEventListener("mouseleave", hideTip);
         hit.addEventListener("blur", hideTip);
-        svg.append(hit);
+        layer.append(hit);
       });
 
-      viewer.prepend(svg);
+      svg.querySelectorAll(".trail").forEach(old => {
+        if (still) { old.remove(); return; }
+        old.classList.add("is-leaving");
+        setTimeout(() => old.remove(), 560);
+      });
+      svg.append(layer);
+      if (still) layer.classList.remove("is-arriving", "is-swapping");
+      else requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.remove("is-arriving", "is-swapping")));
     }
+
+    // a walk drawn before the seasons (no sky/<name>.json yet): its stars in winter blue
+    function drawPoints(svg, item) {
+      const points = item.points || [];
+      const layer = el("g", { class: "trail" });
+      for (let i = 1; i < points.length; i++) {
+        const [x1, y1] = points[i - 1], [x2, y2] = points[i];
+        layer.append(el("line", { x1, y1, x2, y2, stroke: `rgba(${ACCENT},0.55)`, "stroke-width": 0.2, "stroke-linecap": "round" }));
+      }
+      points.forEach(([x, y], i) => layer.append(el("circle", { cx: x, cy: y, r: i === 0 ? 0.75 : 0.6, fill: "#fff" })));
+      svg.append(layer);
+    }
+
+    // the four dots, in the year's order
+    Object.keys(SEASONS).forEach(name => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "v-season";
+      dot.dataset.season = name;
+      dot.style.setProperty("--dot", SEASONS[name]);
+      dot.setAttribute("aria-label", name);
+      dot.setAttribute("aria-pressed", "false");
+      dot.title = name;
+      dot.addEventListener("click", event => {
+        event.stopPropagation();
+        if (name !== season) paint(name);
+      });
+      seasonDots.append(dot);
+    });
 
     function showTip(target, number, name) {
       if (!name) return;
@@ -277,6 +379,11 @@
       at = index;
       const item = list[index];
       drawSky(item);
+      seasonDots.querySelectorAll(".v-season").forEach(dot => {
+        const own = dot.dataset.season === seasonOf(item);
+        dot.setAttribute("aria-label", own ? `${dot.dataset.season}, the season this walk was made in` : dot.dataset.season);
+        dot.title = own ? `${dot.dataset.season} (its own)` : dot.dataset.season;
+      });
       document.getElementById("v-count").textContent = `${starsOf(item)} · ${dayOf(item)}`;
       document.getElementById("v-walk").href = `https://kritiquekapital.com/#constellation/${encodeURIComponent(item.path)}`;
       prevBtn.disabled = index === 0;
@@ -349,6 +456,7 @@
         const card = document.createElement("button");
         card.type = "button";
         card.className = "star";
+        card.style.setProperty("--accent", SEASONS[seasonOf(item)]);
         card.setAttribute("aria-label", `open a constellation of ${starsOf(item)} from ${dayOf(item)}`);
         const img = document.createElement("img");
         img.src = item.file;
