@@ -9,7 +9,10 @@
 //    visitor's browser, so two walks that happen to match stay two walks, and a
 //    walk is only ever replaced by a longer one with the same id (its picture
 //    is redrawn in place). Each walk keeps the season it ended in; trails from
-//    before seasons were sent get theirs from the date.
+//    before seasons were sent get theirs from the date. Its picture is drawn
+//    in that season, and sky/<name>.json holds the walk drawn all four ways
+//    (with where each star lands), so the gallery can redraw an opened walk
+//    in any season on the same night sky.
 //    Old walks, sent before trails had ids, were saved once per page load, so
 //    one visitor's walk can be on file several times, each a little longer.
 //    For those alone the old rule stays: an old walk that is the start of a
@@ -31,9 +34,10 @@ const COLLECTOR = (process.env.COLLECTOR_URL || "").replace(/\/+$/, "");
 const KEY = process.env.COLLECTOR_KEY;
 
 // Bump this when the pictures' look changes, and every picture is redrawn once.
-const DRAW_VERSION = 2;
+const DRAW_VERSION = 3;
 
 const SEASONS = new Set(["winter", "spring", "summer", "autumn"]);
+const SEASON_LIST = [...SEASONS];
 
 // the season by the time of year, in Boston (the same months as the site's js/season.js)
 function seasonOf(time) {
@@ -162,15 +166,30 @@ async function main() {
   await mkdir(join(ROOT, "sky"), { recursive: true });
   let added = 0, grown = 0, skipped = 0, redrawn = 0;
 
+  const seasonsFile = item => join(ROOT, item.file.replace(/\.png$/, ".json"));
+
   const draw = async (item, path) => {
-    const svg = sky.skySVG(path, { date: new Date(item.first + "T12:00:00") });
+    // the picture: the walk in the season it ended in. The seed is the walk's
+    // own name, so its far-off stars are the same whatever the season.
+    const seed = item.key;
+    const svg = sky.skySVG(path, { season: item.season, seed, date: new Date(item.first + "T12:00:00") });
     await writeFile(join(ROOT, item.file.replace(/\.png$/, ".svg")), svg);
+    // the same walk in all four seasons, for the gallery's redraw (drawn the
+    // way skySVG draws it, at the middle of the night sky)
+    const seasons = {};
+    for (const season of SEASON_LIST) {
+      const stars = [];
+      const g = sky.trailSVG(path, { season, cx: 50, cy: 50, inner: 0, outer: 46, seed, motion: true, stars });
+      seasons[season] = { g, stars: stars.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]) };
+    }
+    await writeFile(seasonsFile(item), JSON.stringify(seasons) + "\n");
     const png = new Resvg(svg, {
       fitTo: { mode: "width", value: 1240 },
       font: { fontFiles, loadSystemFonts: true, defaultFontFamily: fontFiles.length ? "Archivo" : "DejaVu Sans" }
     }).render().asPng();
     await writeFile(join(ROOT, item.file), png);
     item.v = DRAW_VERSION;
+    item.drawn = item.season;
   };
 
   // pictures drawn before ids existed are listed by path alone: the first
@@ -225,7 +244,10 @@ async function main() {
     if (!item.key) item.old = true;   // listed before ids existed
     const { path } = sky.readPath(item.path);
     if (path.length < 1) continue;
-    if (item.v !== DRAW_VERSION) { await draw(item, path); redrawn++; }
+    // an older look, a new season, or a picture that's gone from sky/
+    const stale = item.v !== DRAW_VERSION || item.drawn !== item.season
+      || !existsSync(join(ROOT, item.file)) || !existsSync(seasonsFile(item));
+    if (stale) { await draw(item, path); redrawn++; }
     item.points = path.map(c => { const p = sky.pointOf(c); return p ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; }).filter(Boolean);
     item.names = path.map(c => names.get(c) ?? c.split("/").pop().replace(/-/g, " "));
   }
