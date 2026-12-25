@@ -10,6 +10,10 @@
 //    walk is only ever replaced by a longer one with the same id (its picture
 //    is redrawn in place). Each walk keeps the season it ended in; trails from
 //    before seasons were sent get theirs from the date.
+//    Old walks, sent before trails had ids, were saved once per page load, so
+//    one visitor's walk can be on file several times, each a little longer.
+//    For those alone the old rule stays: an old walk that is the start of a
+//    longer walk isn't drawn, and if it was drawn already it's hidden.
 //
 // Run it yourself with: COLLECTOR_URL=... COLLECTOR_KEY=... npm run build
 
@@ -132,12 +136,15 @@ async function recordedWalks() {
     const first = Number(row.first) || at;
     // the season it ended in, sent by the site; older trails get it from the date
     const season = SEASONS.has(row.season) ? row.season : seasonOf(at);
-    walks.push({ key: keyOf(id), path, at, first, season });
+    // a walk saved before ids existed never got a season from the collector
+    const old = !SEASONS.has(row.season);
+    walks.push({ key: keyOf(id), path, at, first, season, old });
   });
   return walks;
 }
 
 const stopsIn = text => String(text).split(".").filter(Boolean).length;
+const isStartOf = (short, long) => long !== short && long.startsWith(short + ".");
 
 // ── 3. drawing and listing ──────────────────────────────────────────────────
 
@@ -170,7 +177,9 @@ async function main() {
   // trail with that same path takes it over, so it isn't drawn twice
   const unclaimed = list.filter(item => !item.key);
 
-  for (const { key, path: text, at, first, season } of rows) {
+  for (const { key, path: text, at, first, season, old: isOld } of rows) {
+    // an old walk that a longer walk carried further: the longer one stands for it
+    if (isOld && rows.some(other => isStartOf(text, other.path))) continue;
     const { path, missing } = sky.readPath(text);
     if (path.length < 1) { skipped++; continue; }   // none of its pieces are on the site now
 
@@ -180,6 +189,7 @@ async function main() {
       if (old) {
         unclaimed.splice(unclaimed.indexOf(old), 1);
         old.key = key;
+        old.old = true;
         byKey.set(key, old);
         item = old;
       }
@@ -200,6 +210,7 @@ async function main() {
 
     // a new walk, named after its key, so it keeps its file as it grows
     item = { key, path: text, stars: path.length, first: new Date(first).toISOString().slice(0, 10), season, file: `sky/${key}.png` };
+    if (isOld) item.old = true;
     if (missing) item.missing = missing;
     await draw(item, path);
     list.push(item);
@@ -211,13 +222,19 @@ async function main() {
   // each star sits and which piece it is, for the gallery's live sky
   for (const item of list) {
     if (!SEASONS.has(item.season)) item.season = seasonOf(item.first + "T12:00:00-05:00");
-    delete item.hidden;   // nothing is hidden any more
+    if (!item.key) item.old = true;   // listed before ids existed
     const { path } = sky.readPath(item.path);
     if (path.length < 1) continue;
     if (item.v !== DRAW_VERSION) { await draw(item, path); redrawn++; }
     item.points = path.map(c => { const p = sky.pointOf(c); return p ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; }).filter(Boolean);
     item.names = path.map(c => names.get(c) ?? c.split("/").pop().replace(/-/g, " "));
   }
+
+  // only old walks can hide, and only behind a longer walk
+  list.forEach(item => {
+    if (item.old && list.some(other => isStartOf(item.path, other.path))) item.hidden = true;
+    else delete item.hidden;
+  });
 
   // the ring of every piece, as faint stars behind each constellation
   const ring = [...sky.known].map(c => sky.pointOf(c)).filter(Boolean).map(p => [+p.x.toFixed(2), +p.y.toFixed(2)]);
@@ -226,7 +243,7 @@ async function main() {
 
   list.sort((a, b) => (b.first.localeCompare(a.first)) || (b.stars - a.stars));
   await writeFile(listFile, JSON.stringify(list, null, 2) + "\n");
-  console.log(`${rows.length} walks collected, ${added} new drawn, ${grown} grown, ${redrawn} redrawn, ${skipped} with no pieces left on the site, ${list.length} in the gallery.`);
+  console.log(`${rows.length} walks collected, ${added} new drawn, ${grown} grown, ${redrawn} redrawn, ${skipped} with no pieces left on the site, ${list.filter(i => !i.hidden).length} showing in the gallery.`);
 }
 
 main().catch(error => { console.error(error.message || error); process.exit(1); });
