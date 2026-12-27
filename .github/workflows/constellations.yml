@@ -3,6 +3,7 @@ name: constellations
 on:
   schedule:
     - cron: "0 13 * * 1"
+    - cron: "23 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,9 +23,16 @@ jobs:
         with:
           node-version: 20
 
-      - run: npm install --no-audit --no-fund
+      - name: Keep the list of pieces up to date
+        run: npm run archive
+        env:
+          SITE_REPO: kritiquekapital/kritiquekapital
+
+      - if: github.event.schedule != '23 8 * * *'
+        run: npm install --no-audit --no-fund
 
       - name: Draw new constellations
+        if: github.event.schedule != '23 8 * * *'
         run: npm run build
         env:
           COLLECTOR_URL: ${{ secrets.COLLECTOR_URL }}
@@ -39,6 +47,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nothing new this week."
           else
-            git commit -m "New constellations"
+            git commit -m "${{ github.event.schedule == '23 8 * * *' && 'Update the list of pieces' || 'New constellations' }}"
             git push
           fi
