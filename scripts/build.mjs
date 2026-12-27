@@ -1,6 +1,6 @@
 // ── .oConstellations: draw this week's constellations ─────────────────────
 // 1. Copy the drawing code (js/sky.js) and the section files it reads from the
-//    public site repo, so the stars always sit where the live wheel puts them.
+//    public site repo, so the stars sit where the wheel had them that day.
 // 2. Read every trail from the collector (collector/worker.js, a Cloudflare
 //    Worker the site sends trails to).
 // 3. Draw each walk as a picture (sky/<name>.svg and .png) and list it in
@@ -23,13 +23,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, join, posix } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
+import { ROOT, updateArchive, saveArchive, layoutFor, joinWalks } from "./archive.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE_REPO = process.env.SITE_REPO || "kritiquekapital/kritiquekapital";
-const SITE_BRANCH = process.env.SITE_BRANCH || "main";
 const COLLECTOR = (process.env.COLLECTOR_URL || "").replace(/\/+$/, "");
 const KEY = process.env.COLLECTOR_KEY;
 
@@ -51,55 +48,6 @@ function seasonOf(time) {
 // the public name for a trail: a short hash of its id, so the id itself (which
 // lets the site grow that walk) never goes into this public repo
 const keyOf = id => createHash("sha256").update(String(id)).digest("hex").slice(0, 10);
-
-// ── 1. the site's drawing code ──────────────────────────────────────────────
-
-const RAW = `https://raw.githubusercontent.com/${SITE_REPO}/${SITE_BRANCH}/`;
-const SITE = join(ROOT, ".site");
-
-async function copyFromSite(file, seen = new Set()) {
-  if (seen.has(file)) return;
-  seen.add(file);
-  let text;
-  if (process.env.SITE_LOCAL) {
-    text = await readFile(join(process.env.SITE_LOCAL, file), "utf8");   // for testing against a local copy
-  } else {
-    const res = await fetch(RAW + file);
-    if (!res.ok) throw new Error(`couldn't read ${file} from ${SITE_REPO} (${res.status})`);
-    text = await res.text();
-  }
-  await mkdir(dirname(join(SITE, file)), { recursive: true });
-  await writeFile(join(SITE, file), text);
-  // follow the file's own imports, so a new data file comes along by itself
-  for (const [, spec] of text.matchAll(/^\s*import\s[^;]*?from\s+["'](\.[^"']+)["']/gm)) {
-    await copyFromSite(posix.normalize(posix.join(posix.dirname(file), spec)), seen);
-  }
-}
-
-// each piece's own name, from the section data, for the stars on the gallery
-async function pieceNames() {
-  const load = async file => import(pathToFileURL(join(SITE, file)).href);
-  const names = new Map();
-  try {
-    const { writingSection } = await load("js/sections/writing-section.js");
-    const walk = list => (list ?? []).forEach(e => {
-      if (!e) return;
-      if (e.id) names.set(`writing/${e.id}`, e.title ?? e.id);
-      walk(e.entries);
-    });
-    (writingSection.modules ?? []).forEach(m => walk(m.entries));
-    const { filmSection } = await load("js/sections/film-section.js");
-    (filmSection.modules ?? []).forEach(m => (m.groups ?? []).forEach(g =>
-      (g.pieces ?? []).forEach(p => names.set(`film/${g.id}/${p.id}`, p.title ?? p.id))));
-    const { systemsSection } = await load("js/sections/systems-section.js");
-    (systemsSection.modules ?? []).forEach(m => (m.entries ?? []).forEach(e => names.set(`systems/${e.id}`, e.title ?? e.id)));
-    const { creativeSection } = await load("js/sections/creative-section.js");
-    (creativeSection.modules ?? []).forEach(m => (m.series ?? []).forEach(s => names.set(`creative/${s.id}`, s.label ?? s.id)));
-  } catch (error) {
-    console.warn("couldn't read piece names:", error.message);
-  }
-  return names;
-}
 
 // Archivo for the pictures' captions, the same font as the site. Google Fonts
 // hands plain TrueType files to tools like this one. If it can't be reached,
@@ -153,9 +101,8 @@ const isStartOf = (short, long) => long !== short && long.startsWith(short + "."
 // ── 3. drawing and listing ──────────────────────────────────────────────────
 
 async function main() {
-  await copyFromSite("js/sky.js");
-  const sky = await import(pathToFileURL(join(SITE, "js/sky.js")).href);
-  const names = await pieceNames();
+  const { sky, archive } = await updateArchive();
+  const { pieces, layouts } = archive;
   const fontFiles = await archivo();
 
   const listFile = join(ROOT, "data/constellations.json");
@@ -168,18 +115,45 @@ async function main() {
 
   const seasonsFile = item => join(ROOT, item.file.replace(/\.png$/, ".json"));
 
-  const draw = async (item, path) => {
+  const codesOf = text => String(text).split(/[.\s,>/]+/).filter(code => pieces[code]);
+  const placeOn = (order, coord) => {
+    const section = coord.split("/")[0];
+    const list = order.filter(c => c.split("/")[0] === section);
+    const a = (-90 + 60 * (sky.SLOTS[section] - 1) + 60 * (list.indexOf(coord) + 0.5) / list.length) * Math.PI / 180;
+    return [+(50 + 45.6 * Math.cos(a)).toFixed(2), +(50 + 45.6 * Math.sin(a)).toFixed(2)];
+  };
+
+  const settle = (item, time, before = null) => {
+    const codes = codesOf(item.path);
+    const kept = new Map();
+    const old = before ? codesOf(before) : codes;
+    if (item.names?.length === old.length) old.forEach((code, i) => kept.set(code, item.names[i]));
+    item.layout = layoutFor(archive, codes, time);
+    const path = codes.map(code => pieces[code].at);
+    const order = layouts[item.layout].order.map(code => pieces[code].at);
+    item.stars = codes.length;
+    item.names = codes.map(code => kept.get(code) ?? pieces[code].title);
+    item.points = path.map(coord => placeOn(order, coord));
+    item.joins = sky.connectionsIn(path);
+    const missing = stopsIn(item.path) - codes.length;
+    if (missing) item.missing = missing; else delete item.missing;
+  };
+
+  const draw = async item => {
+    const path = codesOf(item.path).map(code => pieces[code].at);
+    const order = layouts[item.layout].order.map(code => pieces[code].at);
+    const joins = item.joins;
     // the picture: the walk in the season it ended in. The seed is the walk's
     // own name, so its far-off stars are the same whatever the season.
     const seed = item.key;
-    const svg = sky.skySVG(path, { season: item.season, seed, date: new Date(item.first + "T12:00:00") });
+    const svg = sky.skySVG(path, { season: item.season, seed, order, joins, date: new Date(item.first + "T12:00:00") });
     await writeFile(join(ROOT, item.file.replace(/\.png$/, ".svg")), svg);
     // the same walk in all four seasons, for the gallery's redraw (drawn the
     // way skySVG draws it, at the middle of the night sky)
     const seasons = {};
     for (const season of SEASON_LIST) {
       const stars = [];
-      const g = sky.trailSVG(path, { season, cx: 50, cy: 50, inner: 0, outer: 46, seed, motion: true, stars });
+      const g = sky.trailSVG(path, { season, cx: 50, cy: 50, inner: 0, outer: 46, seed, order, joins, motion: true, stars });
       seasons[season] = { g, stars: stars.map(([x, y]) => [+x.toFixed(2), +y.toFixed(2)]) };
     }
     await writeFile(seasonsFile(item), JSON.stringify(seasons) + "\n");
@@ -199,8 +173,7 @@ async function main() {
   for (const { key, path: text, at, first, season, old: isOld } of rows) {
     // an old walk that a longer walk carried further: the longer one stands for it
     if (isOld && rows.some(other => isStartOf(text, other.path))) continue;
-    const { path, missing } = sky.readPath(text);
-    if (path.length < 1) { skipped++; continue; }   // none of its pieces are on the site now
+    if (codesOf(text).length < 1) { skipped++; continue; }
 
     let item = byKey.get(key);
     if (!item) {
@@ -217,39 +190,37 @@ async function main() {
     if (item) {
       item.season = season;
       // the same walk, carried further: replace it only with a longer one
-      if (item.path !== text && stopsIn(text) > stopsIn(item.path)) {
-        item.path = text;
-        item.stars = path.length;
-        if (missing) item.missing = missing; else delete item.missing;
-        await draw(item, path);
+      const joined = joinWalks(item.path, text, pieces);
+      if (joined !== item.path && stopsIn(joined) > stopsIn(item.path)) {
+        const before = item.path;
+        item.path = joined;
+        settle(item, at, before);
+        await draw(item);
         grown++;
       }
       continue;
     }
 
     // a new walk, named after its key, so it keeps its file as it grows
-    item = { key, path: text, stars: path.length, first: new Date(first).toISOString().slice(0, 10), season, file: `sky/${key}.png` };
+    item = { key, path: text, stars: 0, first: new Date(first).toISOString().slice(0, 10), season, file: `sky/${key}.png` };
     if (isOld) item.old = true;
-    if (missing) item.missing = missing;
-    await draw(item, path);
+    settle(item, at);
+    await draw(item);
     list.push(item);
     byKey.set(key, item);
     added++;
   }
 
-  // every trail on file: redraw pictures from an older look, and save where
-  // each star sits and which piece it is, for the gallery's live sky
+  // every trail on file: redraw pictures from an older look
   for (const item of list) {
     if (!SEASONS.has(item.season)) item.season = seasonOf(item.first + "T12:00:00-05:00");
     if (!item.key) item.old = true;   // listed before ids existed
-    const { path } = sky.readPath(item.path);
-    if (path.length < 1) continue;
+    if (codesOf(item.path).length < 1) continue;
+    if (!layouts[item.layout]) settle(item, Date.parse(`${item.first}T23:59:59-05:00`));
     // an older look, a new season, or a picture that's gone from sky/
     const stale = item.v !== DRAW_VERSION || item.drawn !== item.season
       || !existsSync(join(ROOT, item.file)) || !existsSync(seasonsFile(item));
-    if (stale) { await draw(item, path); redrawn++; }
-    item.points = path.map(c => { const p = sky.pointOf(c); return p ? [+p.x.toFixed(2), +p.y.toFixed(2)] : null; }).filter(Boolean);
-    item.names = path.map(c => names.get(c) ?? c.split("/").pop().replace(/-/g, " "));
+    if (stale) { await draw(item); redrawn++; }
   }
 
   // only old walks can hide, and only behind a longer walk
@@ -264,6 +235,7 @@ async function main() {
   await writeFile(join(ROOT, "data/ring.json"), JSON.stringify(ring) + "\n");
 
   list.sort((a, b) => (b.first.localeCompare(a.first)) || (b.stars - a.stars));
+  await saveArchive(archive);
   await writeFile(listFile, JSON.stringify(list, null, 2) + "\n");
   console.log(`${rows.length} walks collected, ${added} new drawn, ${grown} grown, ${redrawn} redrawn, ${skipped} with no pieces left on the site, ${list.filter(i => !i.hidden).length} showing in the gallery.`);
 }

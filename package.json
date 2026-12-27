@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Every recorded trail on kritiquekapital.com, drawn as a constellation once a week.",
   "scripts": {
+    "archive": "node scripts/archive.mjs",
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
